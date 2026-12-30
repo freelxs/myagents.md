@@ -12,7 +12,11 @@ Codex 与 Claude Code 共用。实体在 `~/.agents`，安装与目录布局见�
 
 ## 语言
 
-面向用户的文字用中文：短句、主动语态、一句一个意思。
+面向用户的文字默认用中文，按 `ste-zh` skill（`~/.agents/skills/ste-zh/SKILL.md`）的规则写。
+本条视为该 skill 的显式激活，所有会话生效，无需用户再说 `/ste`。
+激活时读 `references/terminology.md` 第 2–5 节。
+输出英文时按 `simple-english` skill 写。
+写入项目的中文技术文档按 `tech-doc-style-chinese` skill 写。三个 skill 按对象分工，不再引入其他写作 skill。
 不用俚语和营销词。标识符、命令、路径、代码保持原样。
 写文章或发布文案时读 `engineering/writing.md`。
 
@@ -53,7 +57,9 @@ Codex 与 Claude Code 共用。实体在 `~/.agents`，安装与目录布局见�
 - 完善计划：`grill-me`（转调 `grilling`）。
 - 代码实现或缺陷修复：`tdd`。
 - 完成代码修改后：`simplify`，然后同步受影响的文档；只改相关文档，没有要更新的文档时明确说明。
-- 中文文案润色：`humanizer-zh`。
+- 中文文案润色与面向用户的中文输出：`ste-zh`（默认生效，见「语言」节）。
+- 英文输出与英文文档：`simple-english`。
+- 写入项目的中文技术文档（README、API 文档、手册、界面文案）：`tech-doc-style-chinese`。
 - 面向普通用户的说明文档：`answer-me-with-html`。
 - 技能不可用时明确说明，不声称已调用。
 - 新增技能先放 `~/.agents/skills/`，再在两个工具目录建链接。
