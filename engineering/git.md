@@ -6,10 +6,8 @@ If the project has its own commit rules, follow them.
 
 ## Branch
 Run `git branch --show-current`.
-Never commit to `main` or `master` unless the user explicitly asks.
-If the current branch is `main` or `master`, create a branch: `git switch -c agent/<task>`.
-Use a short kebab-case name for `<task>`.
-If the current branch is another branch, stay on it.
+Commit on the current branch. Do not create a new branch unless the user explicitly asks.
+Reason: internal review uses Gerrit. Each commit pushed to `refs/for/<branch>` becomes one review change, so a feature branch is not needed.
 Write the branch name in the final report.
 
 ## Before you edit
