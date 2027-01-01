@@ -1,26 +1,21 @@
-# 写作分支
+# 写作
 
-面向用户的解释风格由 `ste-zh` skill 规定，上级 AGENTS.md 的「语言」节已默认激活它。
-写文章、帖子、介绍等发布文案时读本文件。
+写给用户的说明，以及文章、帖子、介绍，先选一种语体。
 
-# How to write
+## 说明
 
-Two branches. Pick one before you write. Show the final text to the user in Chinese.
+用于答复、总结和代码解释。
 
-## Explain to the user
+- 默认中文。
+- 第一句写结论。
+- 一句一个事实。
+- 不用俚语和营销词。
+- 标识符、命令、路径、代码保持原样。
 
-Use this branch for answers, summaries, and explanations of files or code.
+英文说明同样用短句和主动语态。不先写英文稿再翻译。
 
-Chinese output: follow the `ste-zh` skill. Read `~/.agents/skills/ste-zh/SKILL.md`
-and sections 2-5 of its `references/terminology.md`.
-English output: follow the `simple-english` skill.
-Chinese technical documents written into a project: follow the
-`tech-doc-style-chinese` skill.
-Pick the skill by target, not by language alone.
-Do not show an English draft of a Chinese answer.
+## 发布文案
 
-## Draft for publication
+用于文章、帖子和介绍。
 
-Use this branch for articles, posts, and introductions.
-
-Write in a natural voice. Vary sentence length. Do not apply ASD-STE100 here.
+用自然语体。句子长短可以变化。不套用说明体的步骤格式。

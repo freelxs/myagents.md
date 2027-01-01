@@ -1,21 +1,13 @@
 # SDD
 
-In unattended mode, no user is available. Do not ask questions.
-Otherwise, ask the user before a blocking or irreversible decision.
-Make reversible decisions yourself. Record them in "Assumptions" and DECISIONS.
+无人值守时不问。其他情况下，阻塞或不可逆决定先问用户。可逆决定自行做出，选择可逆且保持旧行为的方案。写入规格的 Assumptions，并列入最终报告的 DECISIONS。
 
-1. Search `docs/` and existing specs with `rg`. Do not duplicate a spec.
-2. Write or update `docs/specs/<feature>.md` before you implement.
-   Create `docs/specs/` only if needed.
-3. In the spec, add an "Assumptions" section.
-   For each unclear decision, write the choice you made and the reason.
-   Choose the option that is reversible and keeps existing behavior.
-4. Define observable behavior and acceptance criteria.
-   State what must be true. Do not add implementation detail.
-5. Implement and test against the spec.
-6. Update the spec to match the final behavior.
-7. List the assumptions in the DECISIONS part of the final report.
+1. 用 `rg` 搜索 `docs/` 和已有规格。不重复已有规格。
+2. 实现前写或更新 `docs/specs/<feature>.md`。只在需要时创建 `docs/specs/`。
+3. Assumptions 对每个未定决策写明选择和原因。
+4. 写可观察行为与验收条件：写必须成立的结果，不写实现细节。
+5. 按规格实现并测试。
+6. 最终行为变化后，更新规格使其一致。
+7. 在最终报告的 DECISIONS 列出这些假设。
 
-New config values need: config, parse, validate, runtime use, observable behavior.
-Each value needs a safe fallback and a short note: purpose, valid range, default.
-Verify runtime behavior, not only parsing.
+新配置值必须同时具备：配置、解析、校验、运行时使用、可观察行为。每个值写明用途、合法范围、默认值和安全回退。验证运行时行为，不只验证解析。

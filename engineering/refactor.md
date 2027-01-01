@@ -1,20 +1,22 @@
 # Refactor
 
-A refactor changes the structure. It does not change the behavior.
+重构只改变结构，不改变行为。
 
-1. Check that tests cover the current behavior of the code. If they do not, write characterization tests first. Run them. They must pass.
-2. Make one small change.
-3. Run the checks. They must pass.
-4. Commit the step if the repository workflow calls for it. Use the `refactor:` prefix.
-5. Repeat.
+1. 确认测试覆盖当前行为。没有覆盖时，先写特征测试并让它们通过。
+2. 做一处小改动。
+3. 运行检查，必须通过。
+4. 仓库流程要求提交时，按步骤提交，标题使用 `refactor:`。
+5. 重复以上步骤。
 
-## Rules
-- Do not mix a refactor with a behavior change or a bug fix. If you find a bug, write it in the report.
-- Do not change a public API unless the task asks for it.
-- Do not rename and move code in the same step.
-- Use the editor or language tools for renames when they are available. Check the result with `rg`.
-- Stop when the stated goal is reached. Do not clean up other code.
+## 规则
 
-## Done
-- The tests from step 1 still pass without changes.
-- The diff shows structure changes only.
+- 不把重构与行为变更或缺陷修复混在一起。发现缺陷时写入报告。
+- 任务未要求时，不改变公共 API。
+- 不同一步既改名又移动代码。
+- 改名使用编辑器或语言工具，并用 `rg` 检查结果。
+- 到达任务目标即停止，不清理其他代码。
+
+## 完成
+
+- 第 1 步的测试不修改预期即可通过。
+- diff 只包含结构变化。

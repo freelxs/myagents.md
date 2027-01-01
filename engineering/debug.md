@@ -1,20 +1,20 @@
 # Debug
 
-1. Reproduce the failure. Run the exact command or test. Save the error text.
-   If you cannot reproduce it, write this in the report. Do not guess a fix.
-2. Write a failing test for the failure. If a test is not practical, write the smallest runtime check.
-3. Find the root cause. Trace the path from the error to the first wrong value or state.
-   Change one thing at a time.
-4. Fix the root cause at the narrowest shared point.
-5. Run the failing test. It must pass.
-6. Run the checks of the stack. They must pass.
+1. 复现失败。运行原来的命令或测试，保存错误原文。不能复现时写入报告，不猜测修复。
+2. 为该失败写一个失败测试。测试不现实时，写最小运行时检查。
+3. 从错误追踪到第一个错误的值或状态，确认根因。每次只改一处。
+4. 在最窄的共享位置修复根因。
+5. 重跑失败测试，必须通过。
+6. 运行该技术栈的检查，必须通过。
 
-## Do not
-- Do not add `try/except`, `recover`, `catch`, or a `None` check to hide the error.
-- Do not delete, skip, or weaken a failing test.
-- Do not change the expected value of a test to match wrong output.
-- Do not add `sleep` or retries to fix a timing problem. Find the cause.
-- Do not change many files to find a bug. Add temporary logging, then remove it.
+## 禁止
 
-## Same problem after 3 attempts
-Stop. Write in the report: the error, the hypotheses you tested, the evidence, and the next hypothesis.
+- 不用 `try/except`、`recover`、`catch` 或 `None` 检查掩盖错误。
+- 不删除、跳过或削弱失败测试。
+- 不把测试期望改成错误输出。
+- 不用 `sleep` 或重试掩盖时序问题。
+- 不为找 bug 同时改很多文件。可以临时加日志，结束后删除。
+
+## 三次仍失败
+
+停止。报告错误、已验证的假设、证据和下一个假设。

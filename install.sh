@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# 把本目录的规则安装到 ~/.agents，并安装所需工具、MCP 服务和链接。
+# 把本目录的规则安装到 ~/.agents，并链接到 Codex 与 Claude Code。
 # 幂等：内容一致时跳过；已有内容先备份再替换。
+# 不安装、不注册 fff、codegraph、codebase-memory-mcp。
+# 使用 skills CLI 安装并更新三个上游写作技能。
+# 不删除第三方技能。
 
 set -euo pipefail
 
 SRC_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="$HOME/.agents"
 AGENTS_SRC="$INSTALL_DIR/AGENTS.md"
-LOCAL_BIN="$HOME/.local/bin"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 info() { printf '\033[1;34m%s\033[0m\n' "$*"; }
@@ -29,9 +31,6 @@ attempt() {
 }
 
 [[ -f "$SRC_DIR/AGENTS.md" ]] || die "缺少规则文件: $SRC_DIR/AGENTS.md"
-command -v codex >/dev/null 2>&1 || die "需要 codex。先安装 Codex CLI 后重试。"
-
-mkdir -p "$LOCAL_BIN"
 
 ## 安装规则内容到 ~/.agents
 
@@ -57,7 +56,7 @@ install_payload() {
   fi
   mkdir -p "$INSTALL_DIR"
   local name
-  for name in AGENTS.md README.md install.sh engineering skills; do
+  for name in AGENTS.md README.md install.sh engineering; do
     install_item "$name"
   done
 }
@@ -82,46 +81,19 @@ ensure_rg() {
   fi
 }
 
-ensure_fff() {
-  if [ -x "$LOCAL_BIN/fff-mcp" ]; then
-    return 0
+ensure_skill() {
+  local source="$1" name="$2"
+  if ! command -v npx >/dev/null 2>&1; then
+    warn "安装 $name 需要 Node.js 和 npx。"
+    return 1
   fi
-  info "安装 fff-mcp"
-  command -v curl >/dev/null 2>&1 || die "需要 curl 才能安装 fff-mcp。"
-  curl -fsSL https://dmtrkovalenko.dev/install-fff-mcp.sh | bash
-}
-
-ensure_codegraph() {
-  if command -v codegraph >/dev/null 2>&1; then
-    return 0
-  fi
-  info "安装 codegraph"
-  command -v npm >/dev/null 2>&1 || die "需要 npm 才能安装 codegraph。"
-  npm install -g @colbymchenry/codegraph
-}
-
-ensure_codebase_memory() {
-  if [ -x "$LOCAL_BIN/codebase-memory-mcp" ]; then
-    return 0
-  fi
-  info "安装 codebase-memory-mcp"
-  command -v curl >/dev/null 2>&1 || die "需要 curl 才能安装 codebase-memory-mcp。"
-  # 安装器拒绝组可写的安装目录。
-  chmod go-w "$LOCAL_BIN"
-  curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh \
-    | bash -s -- --skip-config
-}
-
-## MCP 注册
-
-ensure_mcp() {
-  local name="$1"
-  shift
-  if codex mcp get "$name" >/dev/null 2>&1; then
-    return 0
-  fi
-  info "注册 MCP 服务: $name"
-  codex mcp add "$name" -- "$@"
+  info "安装或更新技能: $name"
+  npx --yes skills add "$source" \
+    --skill "$name" \
+    --global \
+    --agent codex \
+    --agent claude-code \
+    --yes
 }
 
 ## 全局指令链接
@@ -184,6 +156,7 @@ link_skill() {
 link_skills() {
   local src name tool
   [ -d "$INSTALL_DIR/skills" ] || return 0
+  shopt -s nullglob
   for src in "$INSTALL_DIR/skills"/*/; do
     src="${src%/}"
     name="$(basename "$src")"
@@ -191,6 +164,7 @@ link_skills() {
       attempt "skill $name ($tool)" link_skill "$src" "$HOME/.$tool/skills/$name"
     done
   done
+  shopt -u nullglob
 }
 
 info "安装规则内容"
@@ -199,20 +173,11 @@ attempt "规则内容" install_payload
 
 info "检查工具"
 attempt ripgrep ensure_rg
-attempt fff-mcp ensure_fff
-attempt codegraph ensure_codegraph
-attempt codebase-memory-mcp ensure_codebase_memory
 
-info "检查 MCP 服务"
-if [ -x "$LOCAL_BIN/fff-mcp" ]; then
-  attempt "MCP fff" ensure_mcp fff "$LOCAL_BIN/fff-mcp"
-fi
-if command -v codegraph >/dev/null 2>&1; then
-  attempt "MCP codegraph" ensure_mcp codegraph codegraph serve --mcp
-fi
-if [ -x "$LOCAL_BIN/codebase-memory-mcp" ]; then
-  attempt "MCP codebase-memory-mcp" ensure_mcp codebase-memory-mcp "$LOCAL_BIN/codebase-memory-mcp"
-fi
+info "安装或更新写作技能"
+attempt "simple-english" ensure_skill AminBlg/SimpleEnglish simple-english
+attempt "tech-doc-style-chinese" ensure_skill Fenng/Tech-Doc-Style-Chinese tech-doc-style-chinese
+attempt "ste" ensure_skill dualface/ste-zh ste
 
 info "检查全局指令"
 link_agents "$HOME/.codex/AGENTS.md"
@@ -225,6 +190,16 @@ fi
 info "检查资源链接"
 attempt "codex rules" link_rules
 link_skills
+
+cat <<'EOF'
+
+本包不再注册以下 MCP。若本机仍有旧服务，请手动执行：
+  codex mcp remove fff
+  codex mcp remove codegraph
+  codex mcp remove codebase-memory-mcp
+
+写作技能由 skills CLI 安装或更新。若操作失败，请检查 Node.js、npx 和网络后重试。
+EOF
 
 if [ "${#FAILED[@]}" -gt 0 ]; then
   warn "以下项目未完成:"

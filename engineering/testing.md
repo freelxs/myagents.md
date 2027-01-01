@@ -1,33 +1,30 @@
 # Testing
 
-## Principles
-- Test behavior and contract. Do not test implementation details.
-- One test checks one behavior. Name the test after the behavior.
-- Each test is independent. It does not depend on other tests or on order.
-- A test must fail when the logic breaks. Check this: break the logic for a moment, run the test, restore the code.
-- Cover the main path and at least one edge or error case.
+- 测试行为与契约，不测试实现细节。
+- 一个测试只检查一个行为，名称描述该行为。
+- 测试相互独立，不依赖其他测试或执行顺序。
+- 逻辑损坏时测试必须失败。临时破坏逻辑、运行测试、再恢复代码，确认这一点。
+- 覆盖主路径，以及至少一个边界或错误情况。
 
-## Mocks
-- Do not mock what you own. Use the real code.
-- Mock only external boundaries: network, clock, randomness, and slow services.
-- Prefer a fake or a local test server to a deep mock.
+## Mock 与数据
 
-## Test data
-- Keep data small and visible in the test.
-- Use fixed values. Fix the seed for randomness. Fix the clock.
-- Use temporary directories. Clean up after the test.
+- 不 mock 自己拥有的代码，使用真实代码。
+- 只 mock 外部边界：网络、时钟、随机性和慢服务。优先使用 fake 或本地测试服务。
+- 数据小且写在测试内。使用固定值、固定随机种子和固定时钟。
+- 使用临时目录，测试后清理。
 
-## Flaky test
-- Do not disable it. Do not add `sleep` or retries.
-- Find the cause: shared state, order, time, network, or concurrency.
-- If you cannot find the cause in 3 attempts, write the evidence in the report.
+## 不稳定测试
 
-## By stack
-- Python: `uv run pytest -x -q`. Use `pytest.mark.parametrize` for cases. Use the `tmp_path` fixture.
-- Go: table-driven tests, `t.Run`, `t.TempDir()`, `t.Helper()`. Add `-race` for concurrent code.
-- Node and web: test the behavior that the user sees. Use roles and labels to find elements.
+不禁用，不加 `sleep` 或重试。排查共享状态、顺序、时间、网络或并发。三次仍不能确认原因时，把证据写入报告。
 
-## Do not
-- Do not change the expected value of a test to make it pass.
-- Do not delete a test to remove a failure.
-- Do not write a test that always passes.
+## 技术栈
+
+- Python：`uv run pytest -x -q`。多用例用 `pytest.mark.parametrize`，临时目录用 `tmp_path`。
+- Go：表驱动测试，使用 `t.Run`、`t.TempDir()`、`t.Helper()`。并发代码加 `-race`。
+- Node 与 Web：测试用户可见行为。用 role 和 label 定位元素。
+
+## 禁止
+
+- 不修改期望值来让测试通过。
+- 不删除测试来消除失败。
+- 不写永远通过的测试。
