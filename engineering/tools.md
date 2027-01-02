@@ -9,23 +9,24 @@
 If `rg` is missing, run `~/.agents/install.sh`.
 
 ## Call paths
-Use this only when the repository already has a `.codegraph/` directory:
+Use Graphify when `graphify-out/graph.json` exists.
+MCP tools: `query_graph`, `shortest_path`, `get_neighbors`.
+CLI, when the MCP server is not running:
 
 ```bash
-codegraph explore "<symbol or question>"
-codegraph callers <symbol>
-codegraph callees <symbol>
+graphify path "<start>" "<end>"
+graphify explain "<symbol>"
 ```
 
-The index can be old. If it disagrees with the source, read the source.
-Do not run `codegraph init` unless the user asks.
-If `.codegraph/` is absent, use `rg`.
+The graph can be old. If it disagrees with the source, read the source.
+Do not build a graph unless the user asks.
+If `graphify-out/graph.json` is absent, use `rg`.
 
 ## Do not use
 - `fff` or `fff-mcp`. `rg` covers file names and file contents.
-- The `codegraph` MCP server. The CLI above covers an existing index.
-- `codebase-memory-mcp`. It duplicates `rg` and `codegraph`.
+- `codegraph` and `codebase-memory-mcp`. Graphify replaces them.
 - `rtk`. It compresses command output and can break code that parses JSON.
+- `rea` on a source repository. Use it only for a published binary, installer, or firmware.
 
 ## General
 - Search first. Read second. Edit third.

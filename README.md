@@ -15,17 +15,18 @@ bash install.sh
 脚本幂等。它做这些事：
 
 1. 把本目录内容安装到 `~/.agents`。内容一致时跳过，冲突内容先备份。
-2. 只安装缺失的 `rg`。
-3. 把 `~/.agents/AGENTS.md` 链接为 `~/.codex/AGENTS.md` 和 `~/.claude/CLAUDE.md`。
-4. 把 `~/.agents/skills/` 下已有的技能链接到 `~/.claude/skills/` 和 `~/.codex/skills/`，并把 `~/.codex/rules` 链接到 `~/.agents`。
+2. 只安装缺失的 `rg`。Graphify（PyPI 包名 `graphifyy[mcp]`）每次运行都更新到最新版。
+3. 注册 Codex MCP 服务 `graphify`。不注册 `fff`、`codegraph`、`codebase-memory-mcp`。
+4. 把 `~/.agents/AGENTS.md` 链接为 `~/.codex/AGENTS.md` 和 `~/.claude/CLAUDE.md`。
+5. 安装 Ponytail、Matt Pocock's Skills 的远程默认分支最新提交，以及 Graphify 当前版本里的 `skill.md`。技能写入 `~/.agents/skills/`，再链接到 `~/.claude/skills/` 和 `~/.codex/skills/`。`~/.codex/rules` 链接到 `~/.agents`。
 
 检测到 fx（PATH 中有 `fx`，或已有 `~/.fx`）时，另把 `~/.fx/AGENTS.md` 链接到同一实体。
 fx 原生读取 `~/.agents/skills/`，技能无需额外链接。
 
-本包不注册 MCP。
-本包不内置第三方技能原文。安装脚本通过 `skills` CLI 从上游安装并更新以下技能。
-这些技能提供明确规范，通用模型能力不能保证持续遵循其具体规则。
-重复运行不会改动其他配置。
+本包只注册 Graphify MCP。
+本包不内置第三方技能原文。安装脚本从上游安装并更新写作技能、Ponytail 和 Matt Pocock's Skills。
+已有的 `rg` 会跳过。已有同名 MCP 服务会跳过。
+远程默认分支 HEAD 未变时，Ponytail 和 Matt Pocock's Skills 会跳过。同名技能没有 `.myagents-upstream` 标记时跳过，不覆盖。
 
 ## 规则生效范围
 
@@ -65,7 +66,11 @@ npx skills remove --global simple-english tech-doc-style-chinese ste
 - 不修改 `~/.codex/hooks.json`。
 - 不安装 `fff-mcp`、`codegraph`、`codebase-memory-mcp`。
 - 不删除本包没有的本地技能。
+- 不运行 `codex plugin add`。因此不安装 Ponytail 的生命周期钩子。
+- 不运行 `graphify install`。该命令会改写 `~/.claude/CLAUDE.md`，而本脚本把该文件链接到 `~/.agents/AGENTS.md`。
+- 不删除已安装的 `codegraph` 或 `codebase-memory-mcp` 二进制。
 - 不安装 `rtk`。它压缩命令输出，可能破坏依赖 JSON 输出的代码。
+- 没有 `uv` 和 `pipx` 时，不安装 Graphify。
 
 已注册的旧搜索 MCP 需要你手动移除：
 
@@ -94,6 +99,7 @@ codex mcp remove codebase-memory-mcp
 rm ~/.codex/AGENTS.md ~/.claude/CLAUDE.md
 rm ~/.codex/rules
 find ~/.claude/skills ~/.codex/skills -maxdepth 1 -type l -lname "$HOME/.agents/skills/*" -delete
+codex mcp remove graphify
 ```
 
 若这些 MCP 仍在，再执行上一节的 `codex mcp remove`。
@@ -130,3 +136,8 @@ find ~/.claude/skills ~/.codex/skills -maxdepth 1 -type l -lname "$HOME/.agents/
 
 - Karpathy-inspired 12 条规则。全文不再收录。最小改动、先读再写、验证、遵循项目约定、冲突处理和如实报告等要求已精简写入 `AGENTS.md`。阶段汇报规则保留；固定 token 预算不保留，以免落后于当前模型的上下文配置。
 - pavelveter/AGENTS.md：https://github.com/pavelveter/AGENTS.md（MIT）
+- 少写代码的台阶来自 Ponytail：https://github.com/DietrichGebert/ponytail（MIT）
+- 动手前写明范围和完成标准，来自 Matt Pocock's Skills 的对齐做法：https://github.com/mattpocock/skills
+- 代码结构查询使用 Graphify，替代 `codegraph` 与 `codebase-memory-mcp`：https://github.com/Graphify-Labs/graphify （MIT）
+- Ponytail 跟随仓库默认分支最新提交：https://github.com/DietrichGebert/ponytail （MIT）
+- Matt Pocock's Skills 跟随仓库默认分支最新提交：https://github.com/mattpocock/skills （MIT）

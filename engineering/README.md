@@ -20,9 +20,8 @@
 
 ## 与上游的差异
 
-1. 工具：搜索用 `rg`。已有 `.codegraph/` 时，调用链用 `codegraph` CLI。
-   不注册 `fff`、`codegraph` MCP、`codebase-memory-mcp`。
-   不使用 `rtk`：它压缩命令输出，可能破坏依赖 JSON 输出的代码。
+1. 工具：代码结构使用 Graphify。文件名和内容使用 `rg`。
+   不使用 `fff`、`codegraph`、`codebase-memory-mcp`、`rtk`。
    见 `tools.md`。
 2. Git：提交命令去掉 `rtk` 前缀。
    只有任务或用户明确要求时才提交，见 `git.md`。
@@ -31,8 +30,9 @@
 4. 语言：上游要求英文。本规则集要求面向用户的文字使用中文。
 5. 入口：核心规则在上级目录的 `AGENTS.md`。
    由 `install.sh` 链接为 Codex 和 Claude Code 的全局指令。
-6. 范围：调试、测试、SDD 和重构保留压缩后的完整约束，分别见对应文件。
-   Karpathy 12 条原文不收录；其可执行约束已精简写入上级 `AGENTS.md`。
+6. 少写代码：新代码按台阶选择，能复用就不新增。
+   结构查询只用已有的 `graphify-out/graph.json`。没有该图时不建图，除非用户要求。
+   调试、测试、SDD 和重构保留压缩后的完整约束。Karpathy 12 条原文不收录。
 
 ## 升级
 
