@@ -9,6 +9,8 @@ INSTALL_DIR="$HOME/.agents"
 AGENTS_SRC="$INSTALL_DIR/AGENTS.md"
 LOCAL_BIN="$HOME/.local/bin"
 STAMP="$(date +%Y%m%d-%H%M%S)"
+PONYTAIL_REPO="DietrichGebert/ponytail"
+MATT_REPO="mattpocock/skills"
 
 info() { printf '\033[1;34m%s\033[0m\n' "$*"; }
 ok() { printf '\033[1;32m%s\033[0m\n' "$*"; }
@@ -35,20 +37,35 @@ mkdir -p "$LOCAL_BIN"
 
 ## 安装规则内容到 ~/.agents
 
-install_item() {
-  local name="$1"
-  local src="$SRC_DIR/$name" dst="$INSTALL_DIR/$name"
+install_tree() {
+  local src="$1" dst="$2" backup_name="$3"
   [ -e "$src" ] || return 0
   if [ -e "$dst" ] && diff -rq "$src" "$dst" >/dev/null 2>&1; then
     return 0
   fi
   if [ -e "$dst" ] || [ -L "$dst" ]; then
     mkdir -p "$HOME/.agents-backup-$STAMP"
-    warn "保留原内容: $dst -> $HOME/.agents-backup-$STAMP/$name"
-    mv "$dst" "$HOME/.agents-backup-$STAMP/$name"
+    warn "保留原内容: $dst -> $HOME/.agents-backup-$STAMP/$backup_name"
+    mv "$dst" "$HOME/.agents-backup-$STAMP/$backup_name"
   fi
+  mkdir -p "$(dirname "$dst")"
   cp -a "$src" "$dst"
   ok "安装: $dst"
+}
+
+install_item() {
+  install_tree "$SRC_DIR/$1" "$INSTALL_DIR/$1" "$1"
+}
+
+install_repo_skills() {
+  local src name
+  [ -d "$SRC_DIR/skills" ] || return 0
+  mkdir -p "$INSTALL_DIR/skills"
+  for src in "$SRC_DIR/skills"/*/; do
+    [ -d "$src" ] || continue
+    name="$(basename "$src")"
+    install_tree "$src" "$INSTALL_DIR/skills/$name" "skill-$name"
+  done
 }
 
 install_payload() {
@@ -57,9 +74,10 @@ install_payload() {
   fi
   mkdir -p "$INSTALL_DIR"
   local name
-  for name in AGENTS.md README.md install.sh engineering skills; do
+  for name in AGENTS.md README.md install.sh engineering; do
     install_item "$name"
   done
+  install_repo_skills
 }
 
 ## 工具检测与安装
@@ -91,25 +109,44 @@ ensure_fff() {
   curl -fsSL https://dmtrkovalenko.dev/install-fff-mcp.sh | bash
 }
 
-ensure_codegraph() {
-  if command -v codegraph >/dev/null 2>&1; then
+graphify_python() {
+  local py
+  if command -v uv >/dev/null 2>&1; then
+    py="$(uv tool dir)/graphifyy/bin/python"
+    if [ -x "$py" ]; then
+      printf '%s\n' "$py"
+      return 0
+    fi
+  fi
+  py="$HOME/.local/pipx/venvs/graphifyy/bin/python"
+  if [ -x "$py" ]; then
+    printf '%s\n' "$py"
     return 0
   fi
-  info "安装 codegraph"
-  command -v npm >/dev/null 2>&1 || die "需要 npm 才能安装 codegraph。"
-  npm install -g @colbymchenry/codegraph
+  return 1
 }
 
-ensure_codebase_memory() {
-  if [ -x "$LOCAL_BIN/codebase-memory-mcp" ]; then
-    return 0
+ensure_graphify() {
+  local py
+  info "安装或更新 Graphify"
+  if command -v uv >/dev/null 2>&1; then
+    uv tool install --upgrade 'graphifyy[mcp]' || return 1
+  elif command -v pipx >/dev/null 2>&1; then
+    pipx install --force 'graphifyy[mcp]' || return 1
+  else
+    warn "需要 uv 或 pipx 才能安装 Graphify。"
+    return 1
   fi
-  info "安装 codebase-memory-mcp"
-  command -v curl >/dev/null 2>&1 || die "需要 curl 才能安装 codebase-memory-mcp。"
-  # 安装器拒绝组可写的安装目录。
-  chmod go-w "$LOCAL_BIN"
-  curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh \
-    | bash -s -- --skip-config
+  py="$(graphify_python)" || return 1
+  "$py" -c "import graphify, mcp" >/dev/null 2>&1
+}
+
+remove_mcp_if_present() {
+  local name="$1"
+  if codex mcp get "$name" >/dev/null 2>&1; then
+    info "移除 MCP 服务: $name"
+    codex mcp remove "$name"
+  fi
 }
 
 ## MCP 注册
@@ -159,6 +196,112 @@ link_rules() {
   ok "链接: $target -> $INSTALL_DIR"
 }
 
+latest_sha() {
+  local repo="$1" sha
+  command -v git >/dev/null 2>&1 || {
+    warn "需要 git 才能安装上游技能。"
+    return 1
+  }
+  sha="$(GIT_TERMINAL_PROMPT=0 git ls-remote "https://github.com/${repo}.git" HEAD | awk 'NR==1 { print $1 }')"
+  [ -n "$sha" ] || return 1
+  printf '%s\n' "$sha"
+}
+
+fetch_latest() {
+  local repo="$1" dest="$2"
+  rm -rf "$dest"
+  GIT_TERMINAL_PROMPT=0 git clone --depth 1 "https://github.com/${repo}.git" "$dest"
+}
+
+sync_upstream_skill() {
+  local src="$1" pin="$2"
+  local name dst marker
+  name="$(basename "$src")"
+  dst="$INSTALL_DIR/skills/$name"
+  marker="$dst/.myagents-upstream"
+  if [ -f "$marker" ] && [ "$(cat "$marker")" = "$pin" ] && [ -f "$dst/SKILL.md" ]; then
+    return 0
+  fi
+  if [ -e "$dst" ] && [ ! -f "$marker" ]; then
+    warn "技能已存在且不是本脚本安装的，跳过: $name"
+    return 0
+  fi
+  if [ -e "$dst" ]; then
+    mkdir -p "$HOME/.agents-backup-$STAMP"
+    warn "保留原技能: $dst -> $HOME/.agents-backup-$STAMP/skill-$name"
+    mv "$dst" "$HOME/.agents-backup-$STAMP/skill-$name"
+  fi
+  mkdir -p "$INSTALL_DIR/skills"
+  cp -a "$src" "$dst"
+  printf '%s\n' "$pin" > "$marker"
+  ok "技能: $name"
+}
+
+install_skill_dirs() {
+  local pin="$1"
+  shift
+  local skill
+  for skill in "$@"; do
+    [ -f "$skill" ] || continue
+    sync_upstream_skill "$(dirname "$skill")" "$pin"
+  done
+}
+
+install_latest_repo_skills() {
+  local repo="$1" pinfile="$2"
+  shift 2
+  local sha tmp actual group spec
+  sha="$(latest_sha "$repo")" || return 1
+  if [ -f "$pinfile" ] && [ "$(cat "$pinfile")" = "$sha" ]; then
+    return 0
+  fi
+  tmp="$(mktemp -d)"
+  fetch_latest "$repo" "$tmp/src" || { rm -rf "$tmp"; return 1; }
+  actual="$(git -C "$tmp/src" rev-parse HEAD)"
+  for spec in "$@"; do
+    install_skill_dirs "$actual" "$tmp/src"/$spec || { rm -rf "$tmp"; return 1; }
+  done
+  mkdir -p "$(dirname "$pinfile")"
+  printf '%s\n' "$actual" > "$pinfile"
+  rm -rf "$tmp"
+}
+
+install_ponytail_skills() {
+  install_latest_repo_skills "$PONYTAIL_REPO" "$INSTALL_DIR/.upstream/ponytail.sha" 'skills/*/SKILL.md'
+}
+
+install_matt_skills() {
+  install_latest_repo_skills "$MATT_REPO" "$INSTALL_DIR/.upstream/matt-pocock-skills.sha" \
+    'skills/engineering/*/SKILL.md' 'skills/productivity/*/SKILL.md'
+}
+
+install_graphify_skill() {
+  local py src version dst marker pin
+  py="$(graphify_python)" || return 1
+  src="$("$py" -c 'import graphify, pathlib; print(pathlib.Path(graphify.__file__).parent / "skill.md")')"
+  [ -f "$src" ] || return 1
+  version="$("$py" -c 'import importlib.metadata as m; print(m.version("graphifyy"))')"
+  pin="graphifyy@$version"
+  dst="$INSTALL_DIR/skills/graphify"
+  marker="$dst/.myagents-upstream"
+  if [ -f "$marker" ] && [ "$(cat "$marker")" = "$pin" ] && [ -f "$dst/SKILL.md" ]; then
+    return 0
+  fi
+  if [ -e "$dst" ] && [ ! -f "$marker" ]; then
+    warn "技能已存在且不是本脚本安装的，跳过: graphify"
+    return 0
+  fi
+  if [ -e "$dst" ]; then
+    mkdir -p "$HOME/.agents-backup-$STAMP"
+    warn "保留原技能: $dst -> $HOME/.agents-backup-$STAMP/skill-graphify"
+    mv "$dst" "$HOME/.agents-backup-$STAMP/skill-graphify"
+  fi
+  mkdir -p "$dst"
+  cp "$src" "$dst/SKILL.md"
+  printf '%s\n' "$pin" > "$marker"
+  ok "技能: graphify"
+}
+
 link_skill() {
   local src="$1" target="$2" name
   name="$(basename "$src")"
@@ -200,19 +343,17 @@ attempt "规则内容" install_payload
 info "检查工具"
 attempt ripgrep ensure_rg
 attempt fff-mcp ensure_fff
-attempt codegraph ensure_codegraph
-attempt codebase-memory-mcp ensure_codebase_memory
+attempt graphify ensure_graphify
 
 info "检查 MCP 服务"
 if [ -x "$LOCAL_BIN/fff-mcp" ]; then
   attempt "MCP fff" ensure_mcp fff "$LOCAL_BIN/fff-mcp"
 fi
-if command -v codegraph >/dev/null 2>&1; then
-  attempt "MCP codegraph" ensure_mcp codegraph codegraph serve --mcp
+if py="$(graphify_python 2>/dev/null)"; then
+  attempt "MCP graphify" ensure_mcp graphify "$py" -m graphify.serve
 fi
-if [ -x "$LOCAL_BIN/codebase-memory-mcp" ]; then
-  attempt "MCP codebase-memory-mcp" ensure_mcp codebase-memory-mcp "$LOCAL_BIN/codebase-memory-mcp"
-fi
+attempt "移除 MCP codegraph" remove_mcp_if_present codegraph
+attempt "移除 MCP codebase-memory-mcp" remove_mcp_if_present codebase-memory-mcp
 
 info "检查全局指令"
 link_agents "$HOME/.codex/AGENTS.md"
@@ -221,6 +362,11 @@ link_agents "$HOME/.claude/CLAUDE.md"
 if command -v fx >/dev/null 2>&1 || [ -d "$HOME/.fx" ]; then
   link_agents "$HOME/.fx/AGENTS.md"
 fi
+
+info "检查上游技能"
+attempt ponytail install_ponytail_skills
+attempt "matt pocock skills" install_matt_skills
+attempt "graphify skill" install_graphify_skill
 
 info "检查资源链接"
 attempt "codex rules" link_rules

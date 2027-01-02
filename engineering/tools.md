@@ -1,15 +1,17 @@
 # Tools
 
 ## Choose the tool
-1. Repositories with `.codegraph/`: `codegraph` for symbols, call paths, and change impact.
-2. No `.codegraph/` directory: `codebase-memory-mcp`.
+1. Repository has `graphify-out/graph.json`: use the Graphify MCP tools `query_graph`, `shortest_path`, and `get_neighbors`. Do not use `codegraph` or `codebase-memory-mcp`.
+2. No `graphify-out/graph.json`: do not build a graph unless the user asks. Find the symbol with `fff` or `rg`.
 3. Find file names: fff MCP `find_files`.
 4. Find file contents: fff MCP `grep` or `multi_grep`.
 5. Search ignored files, or if a tool fails: `rg`, `rg --files`.
-6. Read the lines around a match.
+6. Read the lines around a match. Do not read a whole directory into context.
+
+`rea` is only for a published binary, installer, or firmware. Do not use it on a source repository.
 
 If a tool is missing, run `~/.agents/install.sh`.
-If a tool fails, use the next tool in the list.
+If a tool fails, use the next tool in the list. Do not fall through to `rea`.
 
 ## Installation
 
@@ -34,30 +36,19 @@ codex mcp add fff -- "$HOME/.local/bin/fff-mcp"
 The binary goes to `~/.local/bin/fff-mcp`.
 The installer pins a release and checks its SHA-256.
 
-### codebase-memory-mcp
+### Graphify
+
+Requires `uv` or `pipx`, and Python 3.10 or newer. The PyPI name is `graphifyy`.
+The CLI name is `graphify`. License: MIT.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh \
-  | bash -s -- --skip-config
-codex mcp add codebase-memory-mcp -- "$HOME/.local/bin/codebase-memory-mcp"
+uv tool install 'graphifyy[mcp]'
 ```
 
-`--skip-config` keeps the installer from rewriting `AGENTS.md`, hooks, and skills.
-The binary goes to `~/.local/bin/codebase-memory-mcp`.
-The installer refuses a group-writable install directory.
-
-### codegraph
-
-```bash
-npm install -g @colbymchenry/codegraph
-codex mcp add codegraph -- codegraph serve --mcp
-```
-
-CodeGraph needs an index per repository:
-
-```bash
-codegraph init .
-```
+`install.sh` registers the MCP server as `python -m graphify.serve`.
+That process reads `graphify-out/graph.json` from its working directory.
+Do not run `graphify install`. It rewrites `~/.claude/CLAUDE.md`.
+Do not build a graph unless the user asks.
 
 ### rtk
 
@@ -84,43 +75,20 @@ Rules:
 - fff does not search files that `.gitignore` excludes. Use `rg` for them.
 - If you need more context, read the source file. Do not keep grepping.
 
-## CodeGraph
-CodeGraph works only when the repository has a `.codegraph/` directory.
+## Graphify
+Use Graphify for code structure. Do not use `codegraph` or `codebase-memory-mcp`.
 
-- MCP tool: `codegraph_explore` answers most code questions in one call.
-  It returns the relevant symbols' source and the call paths between them.
-- Shell fallback: `codegraph explore "<symbol names or question>"`.
-- Name a file or symbol in the query to read its current line-numbered source.
+The MCP server is `python -m graphify.serve`.
+It loads `graphify-out/graph.json` at startup. If that file is missing, the server exits.
+Tools: `query_graph`, `shortest_path`, `get_neighbors`, `get_node`.
 
 Rules:
-- Check for `.codegraph/` before you use CodeGraph.
-- The index can be old. If the source and the graph disagree, read the source.
+- Check for `graphify-out/graph.json` before you use Graphify.
+- Do not build a graph unless the user asks.
+- The graph can be old. If the source and the graph disagree, read the source.
 - Dynamic calls and templates can be missing from the graph.
 - Treat graph results as leads. Read the source before you edit.
-
-## codebase-memory-mcp
-Use this server when CodeGraph is not available, or when the question spans files,
-services, documentation, configuration, or infrastructure.
-
-- Check the index first with `index_status`.
-  If the project is not indexed or the index is old, run `index_repository`.
-- Callers or callees: `trace_path` with `function_name` and `direction`
-  (`inbound` or `outbound`).
-- Find symbols by name pattern, label, or meaning: `search_graph`.
-- Module layout, routes, hotspots, cycles: `get_architecture` with `aspects`.
-- Impact of uncommitted changes: `detect_changes`.
-  Add `scope: "tests"` to find related tests.
-- Graph-aware text search: `search_code`.
-- Read one symbol or one file: `get_code_snippet`, `get_file_outline`.
-
-Rules:
-- Before you write "X does not exist" or "nothing calls X", run
-  `check_index_coverage` for the paths.
-  A clean result means only "no recorded gap". Read the source to confirm.
-- Graph edges are static. Dynamic calls and templates can be missing.
-- Treat graph results as leads. Read the source before you edit.
-- Do not call `delete_project` unless the user asks.
-- Do not call `index_repository` on every task. Reuse the index.
+- If the MCP server is not running, search with `fff` or `rg`. Do not start the server yourself unless the user asks.
 
 ## rg fallback
 - Definition: `rg -n "func ParseConfig|def parse_config|function parseConfig"`

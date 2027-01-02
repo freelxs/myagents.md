@@ -15,17 +15,17 @@ bash install.sh
 脚本幂等。它做五件事：
 
 1. 把本目录内容安装到 `~/.agents`。内容一致时跳过，冲突内容先备份。
-2. 只安装缺失的工具：`rg`、`fff-mcp`、`codegraph`、`codebase-memory-mcp`。
-3. 注册 Codex MCP 服务 `fff`、`codegraph`、`codebase-memory-mcp`。
+2. 只安装缺失的工具：`rg`、`fff-mcp`。Graphify（PyPI 包名 `graphifyy[mcp]`）每次运行都更新到最新版。
+3. 注册 Codex MCP 服务 `fff`、`graphify`。已有的 `codegraph` 与 `codebase-memory-mcp` 注册会被移除。
 4. 把 `~/.agents/AGENTS.md` 链接为 `~/.codex/AGENTS.md` 和 `~/.claude/CLAUDE.md`。
-5. 把 `~/.agents/skills/` 下的技能链接到 `~/.claude/skills/` 和 `~/.codex/skills/`，并把 `~/.codex/rules` 链接到 `~/.agents`。
+5. 安装 Ponytail、Matt Pocock's Skills 的远程默认分支最新提交，以及 Graphify 当前版本里的 `skill.md`。技能写入 `~/.agents/skills/`，再链接到 `~/.claude/skills/` 和 `~/.codex/skills/`。`~/.codex/rules` 链接到 `~/.agents`。
 
 检测到 fx（PATH 中有 `fx`，或已有 `~/.fx`）时，另把 `~/.fx/AGENTS.md` 链接到同一实体。
 fx 原生读取 `~/.agents/skills/`，技能无需额外链接。
 
-已有工具会跳过。已有同名 MCP 服务会跳过。
+已有的 `rg` 和 `fff-mcp` 会跳过。已有同名 MCP 服务会跳过。
+远程默认分支 HEAD 未变时，Ponytail 和 Matt Pocock's Skills 会跳过。同名技能没有 `.myagents-upstream` 标记时跳过，不覆盖。
 内容一致的同名技能目录会备份后替换为链接；内容不一致时跳过并报告。
-重复运行不会改动其他配置。
 
 ## 规则生效范围
 
@@ -40,8 +40,11 @@ fx 原生读取 `~/.agents/skills/`，技能无需额外链接。
 
 - 不修改 `~/.codex/config.toml` 里已有的内容。
 - 不修改 `~/.codex/hooks.json`。
-- 不写入技能内容，只建立链接。
+- 不运行 `codex plugin add`。因此不安装 Ponytail 的生命周期钩子。
+- 不运行 `graphify install`。该命令会改写 `~/.claude/CLAUDE.md`，而本脚本把该文件链接到 `~/.agents/AGENTS.md`。
+- 不删除已安装的 `codegraph` 或 `codebase-memory-mcp` 二进制。
 - 不安装 `rtk`。它压缩命令输出，可能破坏依赖 JSON 输出的代码。
+- 没有 `uv` 和 `pipx` 时，不安装 Graphify。
 
 ## 迁移已有配置
 
@@ -62,8 +65,7 @@ rm ~/.codex/AGENTS.md ~/.claude/CLAUDE.md
 rm ~/.codex/rules
 find ~/.claude/skills ~/.codex/skills -maxdepth 1 -type l -lname "$HOME/.agents/skills/*" -delete
 codex mcp remove fff
-codex mcp remove codegraph
-codex mcp remove codebase-memory-mcp
+codex mcp remove graphify
 ```
 
 工具二进制和项目索引默认保留。需要时再单独删除。
@@ -100,3 +102,8 @@ codex mcp remove codebase-memory-mcp
 
 - Karpathy Guidelines 12 Rules。
 - pavelveter/AGENTS.md：https://github.com/pavelveter/AGENTS.md（MIT）
+- 少写代码的台阶来自 Ponytail：https://github.com/DietrichGebert/ponytail（MIT）
+- 动手前写明范围和完成标准，来自 Matt Pocock's Skills 的对齐做法：https://github.com/mattpocock/skills
+- 代码结构查询使用 Graphify，替代 `codegraph` 与 `codebase-memory-mcp`：https://github.com/Graphify-Labs/graphify （MIT）
+- Ponytail 跟随仓库默认分支最新提交：https://github.com/DietrichGebert/ponytail （MIT）
+- Matt Pocock's Skills 跟随仓库默认分支最新提交：https://github.com/mattpocock/skills （MIT）
